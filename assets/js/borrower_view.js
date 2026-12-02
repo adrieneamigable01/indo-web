@@ -3326,11 +3326,11 @@ borrowerView = {
 
         },
 
-        generateMonthlyPaymentAcknowledgement: (payments,salary) => {
+        generateMonthlyPaymentAcknowledgement: (payments,salary,currentMonth) => {
             console.log(`payments : ${payments}`)
             if (!payments || !payments.length) {
                 window.open(
-                    `${borrowerSalaryAcknowledgementApi}?salary=${encodeURIComponent(salary)}`,
+                    `${borrowerSalaryAcknowledgementApi}?salary=${encodeURIComponent(salary)}&currentMonth=${encodeURIComponent(currentMonth)}`,
                     '_blank'
                 );
             }else{
@@ -5065,6 +5065,7 @@ borrowerView = {
 
                                     data-payments='${JSON.stringify(payments)}'
                                     data-salary='${salary}'
+                                    data-currentMonth='${currentMonth}'
                                 >
 
                                     <i class="bi bi-printer"></i>   
@@ -10885,6 +10886,8 @@ $(document).ready(function(){
                 $(this).attr('data-payments');
             const salary =
                 $(this).attr('data-salary');
+            const currentMonth =
+                $(this).attr('data-currentMonth');
 
             if (!payments) {
 
@@ -10905,7 +10908,8 @@ $(document).ready(function(){
                 borrowerView.funx
                     .generateMonthlyPaymentAcknowledgement(
                         parsedPayments,
-                        salary
+                        salary,
+                        currentMonth
                     );
 
             } catch (error) {
