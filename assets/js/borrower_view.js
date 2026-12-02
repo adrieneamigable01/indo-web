@@ -18,6 +18,7 @@ borrowerView = {
     settlemenDetailsData :[],
     settlementDeficit :[],
     settlementLoanInfo :[],
+    incentives :[],
     borowerDetails:null,
     borrowers:null,
     init:()=>{
@@ -1347,6 +1348,8 @@ borrowerView = {
                 borrowerView.payments =
                 response.payments || [];
                 borrowerView.bonusCollections = [];
+                borrowerView.incentives = response.incentives || [];
+
 
                 $.each(borrowerView.loans, function (_, loan) {
 
@@ -3325,16 +3328,16 @@ borrowerView = {
 
         generateMonthlyPaymentAcknowledgement: (payments) => {
 
-            if (!payments || !payments.length) {
+            // if (!payments || !payments.length) {
 
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'No Payments',
-                    text: 'No monthly payment records were found.'
-                });
+            //     Swal.fire({
+            //         icon: 'warning',
+            //         title: 'No Payments',
+            //         text: 'No monthly payment records were found.'
+            //     });
 
-                return;
-            }
+            //     return;
+            // }
 
             const json = JSON.stringify(payments);
 
@@ -4676,152 +4679,130 @@ borrowerView = {
                                     ${settlement.status}
                                 </span>
                             `;  
+                            
+                            let salaryDetails = (settlement.details || []).filter(function(detail) {
+                                return String(detail.type || '').trim().toLowerCase() === 'salary';
+                            });
+
                             let totalDue = 0;
                             let totalPaid = 0;
 
-                            (settlement.details || []).forEach(function(detail) {
-
+                            salaryDetails.forEach(function(detail) {
                                 totalDue += parseFloat(detail.due_amount) || 0;
                                 totalPaid += parseFloat(detail.paid_amount) || 0;
-
                             });
 
                             let outstandingBalance = Math.max(0, totalDue - totalPaid);
 
-                            actionHtml = `
+                            let allDetailsOutstanding = (settlement.details || []).reduce(function(total, detail) {
+                                return total + Math.max(
+                                    0,
+                                    (parseFloat(detail.due_amount) || 0) -
+                                    (parseFloat(detail.paid_amount) || 0)
+                                );
+                            }, 0);
 
-                                <div class="card border-success bg-light mt-3">
 
-                                    <div class="card-body p-2">
+                            if (salaryDetails.length > 0) {
 
-                                        <div class="text-center">
+                                actionHtml = `
 
-                                            <i class="bi bi-check-circle-fill text-success"></i>
+                                    <div class="card border-success bg-light mt-3">
+                                        <div class="card-body p-2">
 
-                                            <strong>
+                                            <div class="text-center">
+                                                <i class="bi bi-check-circle-fill text-success"></i>
+                                                <strong>SETTLEMENT RECORDED</strong>
+                                            </div>
 
-                                                SETTLEMENT RECORDED
+                                            <hr class="my-2">
 
-                                            </strong>
-
-                                        </div>
-
-                                        <hr class="my-2">
-
-                                        <div class="d-flex justify-content-between">
-
-                                            <span>
-
-                                                Deficit Amount
-
-                                            </span>
-
-                                            <strong>
-
-                                                ₱${parseFloat(settlement.deficit_amount || 0).toLocaleString(
-                                                    undefined,
-                                                    {
+                                            <div class="d-flex justify-content-between">
+                                                <span>Deficit Amount</span>
+                                                <strong>
+                                                    ₱${parseFloat(settlement.deficit_amount || 0).toLocaleString(undefined, {
                                                         minimumFractionDigits: 2,
                                                         maximumFractionDigits: 2
-                                                    }
-                                                )}
+                                                    })}
+                                                </strong>
+                                            </div>
 
-                                            </strong>
+                                            ${settlement.status === 'PARTIAL' ? `
 
-                                        </div>
-
-                                        ${
-                                            settlement.status === 'PARTIAL'
-                                            ? `
-                                            <div class="d-flex justify-content-between text-successs">
-
-                                                <span>
-
-                                                    Partial
-
-                                                </span>
-
-                                                <strong>
-
-                                                    ₱${totalPaid.toLocaleString(
-                                                        undefined,
-                                                        {
+                                                <div class="d-flex justify-content-between text-success">
+                                                    <span>Partial</span>
+                                                    <strong>
+                                                        ₱${totalPaid.toLocaleString(undefined, {
                                                             minimumFractionDigits: 2,
                                                             maximumFractionDigits: 2
-                                                        }
-                                                    )}
+                                                        })}
+                                                    </strong>
+                                                </div>
 
-                                                </strong>
-
-                                            </div>
-                                            <div class="d-flex justify-content-between text-danger">
-
-                                                <span>
-
-                                                    Outstanding Balance
-
-                                                </span>
-
-                                                <strong>
-
-                                                    ₱${outstandingBalance.toLocaleString(
-                                                        undefined,
-                                                        {
+                                                <div class="d-flex justify-content-between text-danger">
+                                                    <span>Outstanding Balance</span>
+                                                    <strong>
+                                                        ₱${outstandingBalance.toLocaleString(undefined, {
                                                             minimumFractionDigits: 2,
                                                             maximumFractionDigits: 2
-                                                        }
-                                                    )}
+                                                        })}
+                                                    </strong>
+                                                </div>
 
-                                                </strong>
+                                            ` : ''}
+
+                                            <div class="mt-3">
+                                                <strong>Salary Settlement Details</strong>
+                                                <hr class="my-2">
+                                                ${renderSettlementDetails(salaryDetails)}
+                                            </div>
+
+                                            <div class="d-flex justify-content-between">
+                                                <span>Status</span>
+                                                <strong>${settlement.status}</strong>
+                                            </div>
+
+                                            <div class="mt-3 d-flex gap-2">
+
+                                                <button
+                                                    class="btn btn-outline-primary btn-sm flex-fill btn-view-settlement"
+                                                    data-details='${JSON.stringify(salaryDetails)}'>
+                                                    <i class="bi bi-eye"></i>
+                                                    View Details
+                                                </button>
+
+                                                <button
+                                                    class="btn btn-outline-success btn-sm flex-fill btn-print-settlement-acknowledgement"
+                                                    data-details='${JSON.stringify(salaryDetails)}'>
+                                                    <i class="bi bi-printer"></i>
+                                                    Print Acknowledgement Settlement
+                                                </button>
 
                                             </div>
-                                            `
-                                            : ''
-                                        }
-
-                                        <div class="d-flex justify-content-between">
-
-                                            <span>
-
-                                                Status
-
-                                            </span>
-
-                                            <strong>
-
-                                                ${settlement.status}
-
-                                            </strong>
 
                                         </div>
-
-                                        <div class="mt-3 d-flex gap-2">
-
-                                            <button
-                                                class="btn btn-outline-primary btn-sm flex-fill btn-view-settlement"
-                                                data-details='${JSON.stringify(settlement.details || [])}'>
-
-                                                <i class="bi bi-eye"></i>
-                                                View Details
-
-                                            </button>
-
-                                            <button
-                                                class="btn btn-outline-success btn-sm flex-fill btn-print-settlement-acknowledgement"
-                                                data-details='${JSON.stringify(settlement.details || [])}'>
-
-                                                <i class="bi bi-printer"></i>
-                                                Print Acknowledgement Settlement
-
-                                            </button>
-
-                                        </div>
-
                                     </div>
 
-                                </div>
+                                `;
+
+                            } else {
+
+                                actionHtml = `
+
+                                    <button
+                                        class="btn btn-warning btn-sm btn-settle mt-3 w-100"
+                                        data-month="${monthKey}"
+                                        data-amount="${allDetailsOutstanding}"
+                                        data-details='${JSON.stringify(settlement.details || [])}'>
+
+                                        <i class="bi bi-wallet2"></i>
+                                        SETTLE DEFICIT
+
+                                    </button>
 
                                 `;
+
+                            }
 
                         }else{
                             
@@ -5862,22 +5843,213 @@ borrowerView = {
 
                     // Copy the values from your original bonusCollections
                     bonus.loan_id = loan.loan_id;
-                    bonus.expected_amount = bonus.expected_amount || bonus.amount;
+                    bonus.expected_amount = parseFloat(
+                        bonus.expected_amount || bonus.amount || 0
+                    );
 
                     let statusBadge = '';
                     let actionButton = '';
-                  
-                    if (bonus.status === 'NO_CREDIT' || !bonus.status) {
+                
+                    
+
+                    bonus.loan_id = loan.loan_id;
+
+                    let deductionAmount = parseFloat(
+                        bonus.expected_amount || bonus.amount || 0
+                    );
+
+                    let matchingIncentive = (borrowerView.incentives || []).find(incentive => {
+
+                        let incentiveYear = String(
+                            incentive.incentive_month || ''
+                        ).substring(0, 4);
+
+                        let typeMatches =
+                            String(incentive.incentive_type_id) ===
+                            String(bonus.bonus_deduction_id);
+
+                        return (
+                            incentiveYear === String(selectedYear) &&
+                            typeMatches
+                        );
+                    });
+
+                    let creditedAmount = matchingIncentive
+                        ? parseFloat(matchingIncentive.incentive_amount || 0)
+                        : 0;
+
+                    let incentiveStatus = matchingIncentive
+                        ? String(matchingIncentive.status || '').toUpperCase()
+                        : '';
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | ALREADY PAID
+                    |--------------------------------------------------------------------------
+                    */
+
+                    if (incentiveStatus === 'PAID') {
+
+                        statusBadge = `
+                            <span class="badge bg-success">
+                                PAID
+                            </span>
+                        `;
+
+                        actionButton = '';
+
+                    }
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | CREDITED AMOUNT IS ENOUGH
+                    |--------------------------------------------------------------------------
+                    */
+
+                    else if (
+                        incentiveStatus === 'PENDING' &&
+                        creditedAmount >= deductionAmount
+                    ) {
+
+                        statusBadge = `
+                           <span class="badge bg-success mb-2">
+                                CREDITED
+                            </span>
+
+                            <div class="small text-start">
+
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted">Credited Amount:</span>
+                                    <strong class="text-success">
+                                        ₱${creditedAmount.toLocaleString(undefined, {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2
+                                        })}
+                                    </strong>
+                                </div>
+
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted">Deduction Amount:</span>
+                                    <strong>
+                                        ₱${deductionAmount.toLocaleString(undefined, {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2
+                                        })}
+                                    </strong>
+                                </div>
+
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted">Excess / Sukli:</span>
+                                    <strong class="text-primary">
+                                        ₱${(creditedAmount - deductionAmount).toLocaleString(undefined, {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2
+                                        })}
+                                    </strong>
+                                </div>
+
+                            </div>
+                        `;
+
+                        actionButton = `
+                            <button
+                                type="button"
+                                class="btn btn-success btn-sm btn-pay-incentive"
+
+                                data-incentive-id="${matchingIncentive.incentive_id}"
+                                data-borrower-id="${matchingIncentive.borrower_id}"
+                                data-loan-id="${loan.loan_id}"
+                                data-bonus-deduction-id="${bonus.bonus_deduction_id}"
+                                data-credited-amount="${creditedAmount}"
+                                data-deduction-amount="${deductionAmount}"
+                                data-type="${bonus.deduction_type}"
+                                data-month="${matchingIncentive.incentive_month}">
+
+                                <i class="bi bi-cash"></i>
+                                PAY NOW
+
+                            </button>
+                        `;
+
+                    }
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | CREDITED AMOUNT IS NOT ENOUGH
+                    |--------------------------------------------------------------------------
+                    */
+
+                    else if (
+                        incentiveStatus === 'PENDING' &&
+                        creditedAmount < deductionAmount
+                    ) {
+
+                        statusBadge = `
+                            <span class="badge bg-danger mb-2">
+                                INSUFFICIENT CREDIT
+                            </span>
+
+                            <div class="small text-start">
+
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted">Credited Amount:</span>
+                                    <strong class="text-success">
+                                        ₱${creditedAmount.toLocaleString(undefined, {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2
+                                        })}
+                                    </strong>
+                                </div>
+
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted">Required Amount:</span>
+                                    <strong>
+                                        ₱${deductionAmount.toLocaleString(undefined, {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2
+                                        })}
+                                    </strong>
+                                </div>
+
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted">Shortage:</span>
+                                    <strong class="text-danger">
+                                        ₱${(deductionAmount - creditedAmount).toLocaleString(undefined, {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2
+                                        })}
+                                    </strong>
+                                </div>
+
+                            </div>
+                        `;
+
+                        actionButton = `
+                            <button
+                                class="btn btn-warning btn-sm btn-settle-bonus"
+                                data-loan-id="${loan.loan_id}"
+                                data-bonus-deduction-id="${bonus.bonus_deduction_id}"
+                                data-type="${bonus.deduction_type}"
+                                data-payment-amount="${creditedAmount}"
+                                data-amount="${deductionAmount - creditedAmount}">
+
+                                <i class="bi bi-wallet2"></i>
+                                ADD TO SETTLEMENT
+
+                            </button>
+                        `;
+
+                    }
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | NO INCENTIVE
+                    |--------------------------------------------------------------------------
+                    */
+
+                    else {
 
                         if (bonus.settlement_id) {
-
-                            if (bonus.settlement_status !== 'SETTLED') {
-
-                                totalBonusSettlement += parseFloat(
-                                    bonus.expected_amount || 0
-                                );
-
-                            }
 
                             statusBadge = `
                                 <span class="badge bg-info">
@@ -5889,8 +6061,10 @@ borrowerView = {
                                 <button
                                     class="btn btn-primary btn-sm btn-view-settlement"
                                     data-settlement-id="${bonus.settlement_id}">
+
                                     <i class="bi bi-eye"></i>
                                     VIEW SETTLEMENT
+
                                 </button>
                             `;
 
@@ -5908,51 +6082,21 @@ borrowerView = {
                                     data-loan-id="${loan.loan_id}"
                                     data-bonus-deduction-id="${bonus.bonus_deduction_id}"
                                     data-type="${bonus.deduction_type}"
-                                    data-amount="${bonus.expected_amount}">
+                                    data-amount="${deductionAmount}">
+
                                     <i class="bi bi-wallet2"></i>
                                     ADD TO SETTLEMENT
+
                                 </button>
                             `;
 
                         }
 
-                    }  if (bonus.status === 'CREDITED') {
-
-                        statusBadge = `
-                            <span class="badge bg-warning text-dark">
-                                CREDITED
-                            </span>
-                        `;
-
-                        actionButton = `
-                            <button
-                                class="btn btn-success btn-sm btn-pay-bonus"
-                                data-collection-id="${bonus.bonus_collection_id}"
-                                data-type="${bonus.deduction_type}"
-                                data-deduction-amount="${bonus.expected_amount}"
-                                data-credited-amount="${bonus.credited_amount}">
-                                PAY NOW
-                            </button>
-                        `;
-
-                    } else if (bonus.status === 'PAID') {
-
-                        statusBadge = `
-                            <span class="badge bg-success">
-                                PAID
-                            </span>
-                        `;
-
-                        actionButton = `
-                            <button
-                                class="btn btn-info btn-sm btn-view-bonus"
-                                data-payment-id="${bonus.payment_id}"
-                                data-collection-id="${bonus.bonus_collection_id}">
-                                VIEW DETAILS
-                            </button>
-                        `;
-
                     }
+
+                    // Keep the existing bonus row HTML below this logic.
+                    bonus.expected_amount = deductionAmount;
+
 
                     bonusHtml += `
 
@@ -5987,15 +6131,47 @@ borrowerView = {
 
             });
 
-            if (!hasBonus) {
+
+            
+
+           if (!hasBonus) {
 
                 bonusHtml += `
-                    <div class="text-muted">
-                        No bonus deductions configured.
+                    <div class="text-muted py-3">
+                        No bonus deductions or credited incentives found
+                        for ${selectedYear}.
                     </div>
                 `;
 
             }
+
+            /*
+            |--------------------------------------------------------------------------
+            | BORROWER INCENTIVES - SELECTED YEAR
+            |--------------------------------------------------------------------------
+            */
+
+            let yearIncentives = (borrowerView.incentives || []).filter(incentive => {
+
+                let incentiveMonth = String(
+                    incentive.incentive_month || ''
+                );
+
+                let match = incentiveMonth.match(/\d{4}/);
+
+                return match && parseInt(match[0]) === selectedYear;
+
+            });
+
+            console.log("ALL BORROWER INCENTIVES:", borrowerView.incentives);
+            console.log("SELECTED YEAR:", selectedYear);
+            console.log("FILTERED INCENTIVES:", yearIncentives);
+
+
+          
+
+
+            
 
             if(yearlyDeficit > 0){
 
@@ -10520,6 +10696,9 @@ $(document).ready(function(){
     'click',
     '.btn-settle-bonus',
         function(){
+
+            const now = new Date();
+
             let loanId =
                 $(this).data(
                     'loan-id'
@@ -10542,8 +10721,14 @@ $(document).ready(function(){
                 $(this).data(
                     'type'
                 );
+            let payment_amount  =
+                $(this).data(
+                    'payment-amount'
+                );
 
-            let month = null;
+            let month = now.getFullYear() +
+                                '-' +
+                                String(now.getMonth() + 1).padStart(2, '0');
 
             $.each(
                 borrowerView.settlementDeficit.details,
@@ -10560,6 +10745,13 @@ $(document).ready(function(){
                                 '-' +
                                 String(dueDate.getMonth() + 1).padStart(2, '0');
 
+                        }else{
+                            // Fallback to current month
+                           
+                            month =
+                                now.getFullYear() +
+                                '-' +
+                                String(now.getMonth() + 1).padStart(2, '0');
                         }
 
                         return false; // break $.each
@@ -10632,7 +10824,8 @@ $(document).ready(function(){
 
                             amount:
                                 amount,
-                            settlementMonth:month
+                            payment_amount :payment_amount,
+                            settlement_month:month
 
                         });
 
