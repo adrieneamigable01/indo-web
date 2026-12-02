@@ -5066,7 +5066,7 @@ borrowerView = {
                                     class="btn btn-primary btn-sm btn-print-acknowledgement w-100 mt-3"
 
                                     data-payments='${JSON.stringify(payments)}'
-                                    data-salary='${JSON.stringify(salaryDetails)}'
+                                    data-salary='${salary}'
                                 >
 
                                     <i class="bi bi-printer"></i>   
