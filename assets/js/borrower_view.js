@@ -3327,7 +3327,7 @@ borrowerView = {
         },
 
         generateMonthlyPaymentAcknowledgement: (payments) => {
-
+            console.log(`payments : ${payments}`)
             // if (!payments || !payments.length) {
 
             //     Swal.fire({
