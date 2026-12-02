@@ -24,7 +24,8 @@ const borrowerLoanContractApi                       = `${url}loan/contract`;
 const borrowerLoanAddendumApi                       = `${url}loan/addendum`;
 const borrowerLoanPaymentAquisitionApi              = `${url}loan/claim/aquisition`;
 const borrowerLoanPaymentAquisitionSettlementApi    = `${url}loan/claim/aquisition-settlement`;
-const borrowerMonthlyPaymentAcknowledgementApi    = `${url}loan/claim/monthly-aquisition-settlement`;
+const borrowerMonthlyPaymentAcknowledgementApi      = `${url}loan/claim/monthly-aquisition-settlement`;
+const borrowerSalaryAcknowledgementApi              = `${url}loan/claim/salary-acknowledgement`;
 const borrowerGetSettlementDeficitApi               = `${url}borrower/settlement-deficit`;
 // Loan
 const loanApi                             = `${url}loan`;

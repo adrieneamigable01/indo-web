@@ -3326,31 +3326,29 @@ borrowerView = {
 
         },
 
-        generateMonthlyPaymentAcknowledgement: (payments) => {
+        generateMonthlyPaymentAcknowledgement: (payments,salary) => {
             console.log(`payments : ${payments}`)
-            // if (!payments || !payments.length) {
+            if (!payments || !payments.length) {
+                window.open(
+                    `${borrowerSalaryAcknowledgementApi}?salary=${encodeURIComponent(salary)}`,
+                    '_blank'
+                );
+            }else{
+                const json = JSON.stringify(payments);
 
-            //     Swal.fire({
-            //         icon: 'warning',
-            //         title: 'No Payments',
-            //         text: 'No monthly payment records were found.'
-            //     });
+                const encoded = btoa(
+                    unescape(
+                        encodeURIComponent(json)
+                    )
+                );
 
-            //     return;
-            // }
+                window.open(
+                    `${borrowerMonthlyPaymentAcknowledgementApi}?data=${encodeURIComponent(encoded)}`,
+                    '_blank'
+                );
+            }
 
-            const json = JSON.stringify(payments);
-
-            const encoded = btoa(
-                unescape(
-                    encodeURIComponent(json)
-                )
-            );
-
-            window.open(
-                `${borrowerMonthlyPaymentAcknowledgementApi}?data=${encodeURIComponent(encoded)}`,
-                '_blank'
-            );
+           
 
         },
 
@@ -10885,6 +10883,8 @@ $(document).ready(function(){
 
             const payments =
                 $(this).attr('data-payments');
+            const salary =
+                $(this).attr('data-salary');
 
             if (!payments) {
 
@@ -10904,7 +10904,8 @@ $(document).ready(function(){
 
                 borrowerView.funx
                     .generateMonthlyPaymentAcknowledgement(
-                        parsedPayments
+                        parsedPayments,
+                        salary
                     );
 
             } catch (error) {
